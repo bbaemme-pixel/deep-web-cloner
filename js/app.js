@@ -15,23 +15,26 @@ const cloner = {
         
         document.getElementById('status-log').innerHTML = '';
         cloner.log(`[START] Target: ${url}`, '#00ffcc');
-        cloner.log(`[HACK] Routing through Vercel Serverless...`, '#e9b949');
+        cloner.log(`[HACK] Menembak via Vercel Serverless API...`, '#e9b949');
         
         try {
-            // Nembak ke API kita sendiri, bukan proxy publik lagi
+            // Nembak ke backend Vercel sendiri
             let res = await fetch(`/api/clone?url=${encodeURIComponent(url)}`);
             
-            if(!res.ok) throw new Error("Server Error: " + res.status);
+            if(!res.ok) {
+                let errData = await res.json();
+                throw new Error(errData.error || "Server Error");
+            }
             
             let htmlData = await res.text();
-            cloner.log(`[SUCCESS] Received ${htmlData.length} bytes`, '#00ffcc');
+            cloner.log(`[SUCCESS] HTML Diterima (${htmlData.length} bytes)`, '#00ffcc');
             cloner.log(`[BUILD] Reconstructing DOM...`, '#fff');
 
             let parser = new DOMParser();
             let doc = parser.parseFromString(htmlData, "text/html");
             let baseUrl = new URL(url);
 
-            // Rewrite Absolute Paths
+            // Rewrite CSS, JS, IMG
             doc.querySelectorAll('link[rel="stylesheet"], script[src], img[src]').forEach(el => {
                 let attr = el.tagName === 'LINK' ? 'href' : 'src';
                 let val = el.getAttribute(attr);
@@ -40,7 +43,7 @@ const cloner = {
                 }
             });
 
-            // Fix Links
+            // Rewrite Links
             doc.querySelectorAll('a').forEach(a => {
                 if(a.getAttribute('href')) {
                     a.setAttribute('href', new URL(a.getAttribute('href'), baseUrl).href);
@@ -48,7 +51,7 @@ const cloner = {
                 }
             });
 
-            // Inject Base Tag
+            // Base Tag
             let baseTag = doc.createElement('base');
             baseTag.href = baseUrl.href;
             doc.head.prepend(baseTag);
@@ -67,7 +70,7 @@ const cloner = {
 
         } catch (err) { 
             cloner.log(`[FATAL] ${err.message}`, '#ff003c'); 
-            cloner.log(`Website ini sangat terlindungi (Cloudflare WAF).`, '#ff003c');
+            cloner.log(`Situs ini pake Cloudflare WAF Super Ketat.`, '#ff003c');
         }
     },
 
