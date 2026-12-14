@@ -18,59 +18,21 @@ const cloner = {
         cloner.log(`[HACK] Menembak via Vercel Serverless API...`, '#e9b949');
         
         try {
-            // Nembak ke backend Vercel sendiri
-            let res = await fetch(`/api/clone?url=${encodeURIComponent(url)}`);
+            // Langsung tembak API-nya
+            let apiUrl = `/api/clone?url=${encodeURIComponent(url)}`;
             
-            if(!res.ok) {
-                let errData = await res.json();
-                throw new Error(errData.error || "Server Error");
-            }
-            
-            let htmlData = await res.text();
-            cloner.log(`[SUCCESS] HTML Diterima (${htmlData.length} bytes)`, '#00ffcc');
-            cloner.log(`[BUILD] Reconstructing DOM...`, '#fff');
+            cloner.log(`[RENDER] Bypassing Iframe Sandbox...`, '#fff');
 
-            let parser = new DOMParser();
-            let doc = parser.parseFromString(htmlData, "text/html");
-            let baseUrl = new URL(url);
+            // Tembak langsung pake src iframe, bukan fetch (biar script aslinya jalan)
+            let frame = document.getElementById('mirror-frame');
+            frame.src = apiUrl;
 
-            // Rewrite CSS, JS, IMG
-            doc.querySelectorAll('link[rel="stylesheet"], script[src], img[src]').forEach(el => {
-                let attr = el.tagName === 'LINK' ? 'href' : 'src';
-                let val = el.getAttribute(attr);
-                if(val && !val.startsWith('data:') && !val.startsWith('http')) {
-                    el.setAttribute(attr, new URL(val, baseUrl).href);
-                }
-            });
-
-            // Rewrite Links
-            doc.querySelectorAll('a').forEach(a => {
-                if(a.getAttribute('href')) {
-                    a.setAttribute('href', new URL(a.getAttribute('href'), baseUrl).href);
-                    a.setAttribute('target', "_blank");
-                }
-            });
-
-            // Base Tag
-            let baseTag = doc.createElement('base');
-            baseTag.href = baseUrl.href;
-            doc.head.prepend(baseTag);
-
-            cloner.log(`[RENDER] Injecting to Iframe...`, '#fff');
-
-            setTimeout(() => {
-                let finalHTML = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
-                let frame = document.getElementById('mirror-frame');
-                let blob = new Blob([finalHTML], {type: 'text/html'});
-                frame.src = URL.createObjectURL(blob);
-                
-                document.getElementById('current-url').innerText = url;
-                document.getElementById('render-area').classList.remove('hidden');
-            }, 500);
+            document.getElementById('current-url').innerText = url;
+            document.getElementById('render-area').classList.remove('hidden');
+            cloner.log(`[SUCCESS] Berhasil dimuat.`, '#00ffcc');
 
         } catch (err) { 
             cloner.log(`[FATAL] ${err.message}`, '#ff003c'); 
-            cloner.log(`Situs ini pake Cloudflare WAF Super Ketat.`, '#ff003c');
         }
     },
 
